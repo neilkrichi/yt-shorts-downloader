@@ -23,6 +23,7 @@ Options:
 | Flag | Description |
 | --- | --- |
 | `-o`, `--output-dir` | Folder to save into (default: current directory) |
+| `--mp3` | Save audio only, as a 192 kbps mp3 |
 | `--cookies-from-browser` | Browser to read login cookies from (default: `chrome`; also `safari`, `firefox`, `edge`, or `''` to disable) |
 
 Examples:
@@ -31,9 +32,10 @@ Examples:
 venv/bin/python download.py "https://www.youtube.com/shorts/VIDEO_ID"
 venv/bin/python download.py "https://www.instagram.com/reels/REEL_ID/" -o ~/Downloads
 venv/bin/python download.py "https://www.tiktok.com/@user/video/1234567890"
+venv/bin/python download.py --mp3 "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-Files are saved as `<title>.mp4`.
+Files are saved as `<title>.mp4`, or `<title>.mp3` with `--mp3`.
 
 ## Notes
 

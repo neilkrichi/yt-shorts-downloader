@@ -15,7 +15,7 @@ def ensure_h264(path: str) -> None:
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name",
          "-of", "csv=p=0", path],
         capture_output=True, text=True,
-    ).stdout.strip()
+    ).stdout.strip().split(",")[0]
     if codec in ("", "h264", "hevc"):
         return
     print(f"Re-encoding {codec} -> h264 for compatibility...")
@@ -28,7 +28,8 @@ def ensure_h264(path: str) -> None:
     os.replace(tmp, path)
 
 
-def download(url: str, output_dir: str = ".", cookies_from_browser: str | None = "chrome") -> None:
+def download(url: str, output_dir: str = ".", cookies_from_browser: str | None = "chrome",
+             mp3: bool = False) -> None:
     ydl_opts = {
         "format": "bv*+ba/b",
         "outtmpl": f"{output_dir}/%(title)s.%(ext)s",
@@ -40,12 +41,18 @@ def download(url: str, output_dir: str = ".", cookies_from_browser: str | None =
         # mweb also returns the separate high-res video/audio streams.
         "extractor_args": {"youtube": {"player_client": ["default", "mweb"]}},
     }
+    if mp3:
+        ydl_opts["format"] = "ba/b"
+        ydl_opts["postprocessors"] = [
+            {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}
+        ]
     if cookies_from_browser:
         ydl_opts["cookiesfrombrowser"] = (cookies_from_browser,)
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)
         path = os.path.splitext(ydl.prepare_filename(info))[0] + ".mp4"
-    ensure_h264(path)
+    if not mp3:
+        ensure_h264(path)
 
 
 def main() -> None:
@@ -59,10 +66,11 @@ def main() -> None:
         default="chrome",
         help="Browser to pull cookies from for sign-in (default: chrome; use safari, firefox, edge, or '' to disable)",
     )
+    parser.add_argument("--mp3", action="store_true", help="Save audio only, as mp3")
     args = parser.parse_args()
 
     try:
-        download(args.url, args.output_dir, args.cookies_from_browser)
+        download(args.url, args.output_dir, args.cookies_from_browser, args.mp3)
     except yt_dlp.utils.DownloadError as e:
         print(f"Download failed: {e}", file=sys.stderr)
         sys.exit(1)
